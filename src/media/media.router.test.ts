@@ -159,6 +159,102 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+
+  describe("sorted by rating", () => {
+    // Oldest first. "new" items are added after "old" ones.
+    const items = [
+      { title: "Unrated old", type: "book", status: "completed" },
+      { title: "Three old", type: "book", status: "completed", rating: 3 },
+      { title: "Five", type: "book", status: "completed", rating: 5 },
+      { title: "Planned", type: "book", status: "planned" },
+      { title: "One", type: "book", status: "completed", rating: 1 },
+      { title: "Three new", type: "book", status: "completed", rating: 3 },
+      { title: "Unrated new", type: "book", status: "completed" },
+    ];
+
+    async function listTitles(query: string): Promise<string[]> {
+      const res = await agent.get(`/media?${query}`);
+      expect(res.status).toBe(200);
+      const body = res.body as { items: { title: string }[] };
+      return body.items.map(({ title }) => title);
+    }
+
+    beforeEach(async () => {
+      for (const item of items) {
+        await agent.post("/media").send(item);
+      }
+    });
+
+    it.each([
+      ["rating_desc", ["Five", "Three new", "Three old", "One"]],
+      ["rating_asc", ["One", "Three new", "Three old", "Five"]],
+    ])(
+      "orders by %s, then newest first, with unrated items last",
+      async (sort, rated) => {
+        expect(await listTitles(`sort=${sort}`)).toEqual([
+          ...rated,
+          "Unrated new",
+          "Planned",
+          "Unrated old",
+        ]);
+      },
+    );
+
+    it("orders the whole list before splitting it into pages", async () => {
+      const res = await agent.get("/media?sort=rating_asc&page=2&perPage=3");
+
+      expect(res.body).toMatchObject({
+        items: [
+          { title: "Five" },
+          { title: "Unrated new" },
+          { title: "Planned" },
+        ],
+        totalItems: items.length,
+        totalPages: 3,
+      });
+    });
+
+    it("works together with the status filter", async () => {
+      expect(await listTitles("sort=rating_desc&status=completed")).toEqual([
+        "Five",
+        "Three new",
+        "Three old",
+        "One",
+        "Unrated new",
+        "Unrated old",
+      ]);
+    });
+
+    it("lists the newest first when no item has a rating", async () => {
+      await agent
+        .post("/media")
+        .send({ title: "Planned new", type: "book", status: "planned" });
+
+      expect(await listTitles("sort=rating_asc&status=planned")).toEqual([
+        "Planned new",
+        "Planned",
+      ]);
+    });
+
+    it.each([
+      "sort=title_asc",
+      "sort=rating",
+      "sort=",
+      "sort=rating_desc&sort=rating_asc",
+      "sort=rating_desc&sort=rating_desc",
+    ])("rejects %s", async (query) => {
+      const res = await agent.get(`/media?${query}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.sort");
+    });
+
+    it("ignores a misspelled parameter name", async () => {
+      expect(await listTitles("srot=rating_desc")).toEqual(
+        items.map(({ title }) => title).reverse(),
+      );
+    });
+  });
 });
 
 describe("another user's items", () => {

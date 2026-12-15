@@ -196,14 +196,25 @@ paths:
       operationId: listMedia
       summary: List items
       description: |
-        Returns the user's items in pages, the newest first. Unknown query
-        parameters are ignored. A page after the last one has no items.
+        Returns the user's items in pages, the newest first unless `sort` is
+        given. Unknown query parameters are ignored. A page after the last one
+        has no items.
       parameters:
         - name: status
           in: query
           description: Return only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: |
+            Order the whole list by rating: `rating_desc` is the highest
+            first, `rating_asc` is the lowest first. In both, items without a
+            rating come last, and items with the same rating are ordered
+            newest first. Give it at most once.
+          schema:
+            type: string
+            enum: [rating_desc, rating_asc]
         - name: page
           in: query
           description: Page number.
@@ -232,10 +243,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationError"
-              example:
-                message: "page: Too small: expected number to be >=1"
-                errors:
-                  page: ["Too small: expected number to be >=1"]
+              examples:
+                invalidPage:
+                  summary: Page number too small
+                  value:
+                    message: "page: Too small: expected number to be >=1"
+                    errors:
+                      page: ["Too small: expected number to be >=1"]
+                invalidSort:
+                  summary: Unknown, empty or repeated sort
+                  value:
+                    message: 'sort: Invalid option: expected one of "rating_desc"|"rating_asc"'
+                    errors:
+                      sort:
+                        - 'Invalid option: expected one of "rating_desc"|"rating_asc"'
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
