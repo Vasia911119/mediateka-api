@@ -200,6 +200,11 @@ paths:
         given. Unknown query parameters are ignored. A page after the last one
         has no items.
       parameters:
+        - name: type
+          in: query
+          description: Return only items of this type. Give it at most once.
+          schema:
+            $ref: "#/components/schemas/MediaType"
         - name: status
           in: query
           description: Return only items with this status.
@@ -250,6 +255,13 @@ paths:
                     message: "page: Too small: expected number to be >=1"
                     errors:
                       page: ["Too small: expected number to be >=1"]
+                invalidType:
+                  summary: Unknown, empty or repeated type
+                  value:
+                    message: 'type: Invalid option: expected one of "book"|"movie"|"series"|"game"'
+                    errors:
+                      type:
+                        - 'Invalid option: expected one of "book"|"movie"|"series"|"game"'
                 invalidSort:
                   summary: Unknown, empty or repeated sort
                   value:

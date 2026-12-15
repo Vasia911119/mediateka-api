@@ -103,6 +103,13 @@ describe("DELETE /media/:id", () => {
 });
 
 describe("GET /media", () => {
+  async function listTitles(query: string): Promise<string[]> {
+    const res = await agent.get(`/media?${query}`);
+    expect(res.status).toBe(200);
+    const body = res.body as { items: { title: string }[] };
+    return body.items.map(({ title }) => title);
+  }
+
   it("returns 401 without a session", async () => {
     const res = await request(app).get("/media");
 
@@ -171,13 +178,6 @@ describe("GET /media", () => {
       { title: "Three new", type: "book", status: "completed", rating: 3 },
       { title: "Unrated new", type: "book", status: "completed" },
     ];
-
-    async function listTitles(query: string): Promise<string[]> {
-      const res = await agent.get(`/media?${query}`);
-      expect(res.status).toBe(200);
-      const body = res.body as { items: { title: string }[] };
-      return body.items.map(({ title }) => title);
-    }
 
     beforeEach(async () => {
       for (const item of items) {
@@ -255,6 +255,72 @@ describe("GET /media", () => {
       );
     });
   });
+
+  describe("filtered by type", () => {
+    // Oldest first.
+    const items = [
+      { title: "Book three", type: "book", status: "completed", rating: 3 },
+      { title: "Movie five", type: "movie", status: "completed", rating: 5 },
+      { title: "Book five", type: "book", status: "completed", rating: 5 },
+      { title: "Book planned", type: "book", status: "planned" },
+      { title: "Series", type: "series", status: "in_progress" },
+      { title: "Game", type: "game", status: "planned" },
+      { title: "Book one", type: "book", status: "completed", rating: 1 },
+    ];
+
+    beforeEach(async () => {
+      for (const item of items) {
+        await agent.post("/media").send(item);
+      }
+    });
+
+    it.each([
+      ["book", ["Book one", "Book planned", "Book five", "Book three"]],
+      ["movie", ["Movie five"]],
+      ["series", ["Series"]],
+      ["game", ["Game"]],
+    ])("returns only items of type %s", async (type, titles) => {
+      expect(await listTitles(`type=${type}`)).toEqual(titles);
+    });
+
+    it("works together with the status filter, the sort and the pages", async () => {
+      const res = await agent.get(
+        "/media?type=book&status=completed&sort=rating_desc&page=2&perPage=2",
+      );
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Book one" }],
+        totalItems: 3,
+        totalPages: 2,
+      });
+    });
+
+    it("returns an empty list when no item matches", async () => {
+      const res = await agent.get("/media?type=movie&status=planned");
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ items: [], totalItems: 0 });
+    });
+
+    it.each([
+      "type=podcast",
+      "type=Book",
+      "type=",
+      "type=book&type=movie",
+      "type=book&type=book",
+    ])("rejects %s", async (query) => {
+      const res = await agent.get(`/media?${query}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.type");
+    });
+
+    it("ignores a misspelled parameter name", async () => {
+      expect(await listTitles("typ=book")).toEqual(
+        items.map(({ title }) => title).reverse(),
+      );
+    });
+  });
 });
 
 describe("another user's items", () => {
@@ -299,6 +365,17 @@ describe("another user's items", () => {
 
     expect(res.body).toMatchObject({
       items: [{ title: "Dune" }],
+      totalItems: 1,
+    });
+  });
+
+  it("does not list another user's items of the requested type", async () => {
+    await agent.post("/media").send({ title: "Celeste", type: "game" });
+
+    const res = await agent.get("/media?type=game");
+
+    expect(res.body).toMatchObject({
+      items: [{ title: "Celeste" }],
       totalItems: 1,
     });
   });
