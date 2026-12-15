@@ -1,14 +1,14 @@
 import type { NextFunction, Request, Response } from "express";
 import type { ZodType } from "zod";
 
-type Schemas = {
+export type Schemas = {
   body?: ZodType;
   query?: ZodType;
   params?: ZodType;
 };
 
 export function validate(schemas: Schemas) {
-  return (req: Request, res: Response, next: NextFunction): void => {
+  const handler = (req: Request, res: Response, next: NextFunction): void => {
     if (schemas.body) {
       req.body = schemas.body.parse(req.body);
     }
@@ -20,4 +20,6 @@ export function validate(schemas: Schemas) {
     }
     next();
   };
+  // The API description test reads the schemas of each route.
+  return Object.assign(handler, { schemas });
 }

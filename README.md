@@ -85,6 +85,12 @@ curl.exe -b cookies.txt http://localhost:3000/auth/me
 curl.exe -b cookies.txt http://localhost:3000/media
 ```
 
+## API documentation
+
+Open `http://localhost:3000/docs` to read the API description and send requests from the browser. The requests change real data. The description file is at `http://localhost:3000/docs/openapi.yaml`.
+
+After you change `docs/openapi.yaml`, restart the server: `npm run dev` does not watch this file.
+
 ## Scripts
 
 | Script                 | What it does                                                   |

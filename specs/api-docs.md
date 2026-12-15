@@ -42,12 +42,13 @@ A person can read how the API works today and try it from a browser page. The de
 
 - **No session:** the page still opens. A request from it to an endpoint that needs a session gets the API's normal 401.
 - **Production over plain HTTP:** not supported. Login from the page in production requires HTTPS.
-- **Missing or broken description file:** the server does not start and reports the reason.
+- **Missing or broken description file:** the server does not start and reports the reason. Broken means that the file is not valid YAML or has no OpenAPI version, `info` or `paths`. Smaller mistakes, such as a broken reference, do not stop the server.
 - **Less obvious 400 errors:** the description explains an unknown body field, a `PATCH` with no fields, and a rating for an item that is not completed.
 - **Unknown query parameters in the list:** described as ignored, which is the current behavior.
 - **Another user's item:** described as the same 404 as a missing item.
 - **Documentation addresses:** `/docs` and `/docs/openapi.yaml` are not part of the description, and the sync tests do not require them there.
 - **Responses that differ from the description:** the tests do not detect a difference in response format or error codes. The author of the change checks these.
+- **Input rules that the tests do not compare:** at least one field in a `PATCH`, spaces removed around a title, the exact email pattern, the technical upper limit of `page`, and input that is checked outside the route's own validation. The author of the change checks these.
 
 ## Out of scope
 

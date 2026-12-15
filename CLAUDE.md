@@ -5,6 +5,7 @@ REST API for a personal media list. Request flow: router → `authenticate` / `v
 ## Docs
 
 - `PRD.md`: product scope, business rules, planned changes and open questions. Read it before you add or change an endpoint, a field, a status, or any rule about ratings, completion or ownership. If the task depends on an open question there, ask the user.
+- `docs/openapi.yaml`: OpenAPI description of every endpoint, shown at `/docs`. When an endpoint changes, update the description in the same change. `npm test` compares only endpoints and request input: check responses and error codes yourself.
 - `ROADMAP.md`: tasks in priority order. Read it when you choose, start or finish a task.
 - `specs/`: one spec per feature: expected behavior, edge cases, scope and open questions. Read the spec of a feature before you plan, build, test or change that feature.
 
