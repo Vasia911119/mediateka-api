@@ -8,7 +8,7 @@ A REST API for one person to keep a personal list of books, movies, series and g
 
 - **Account:** register, log in, log out, see the current user.
 - **Media items:** create, view, update and delete an item. An item has a title, type, status, rating and completion date.
-- **List:** newest items first, in pages, with an optional status filter.
+- **List:** newest items first or sorted by rating, in pages, with an optional status filter.
 
 ## Business rules
 
@@ -20,6 +20,7 @@ Already in the code:
 - The rating scale is 1 to 5. It is final.
 - A rating cannot be removed while the item stays completed.
 - Duplicates are allowed: the same title and type can be added more than once.
+- The list can be sorted by rating, highest or lowest first. Items without a rating come last in both directions, and items with the same rating are ordered newest first.
 
 Not in the code yet:
 
@@ -61,7 +62,7 @@ Account:
 3. Should the rating and completion date be erased when an item leaves `completed`? What should happen when the user watches, reads or plays something again?
 4. What are the API names of the two new statuses? `dropped` and `on_hold` are proposed.
 5. Can a dropped item have a rating? The proposal is no, as for every status except `completed`.
-6. Which filters, sort orders and search does the list need?
+6. Which other filters and sort orders does the list need, besides the status filter and the sort by rating? Does it need search?
 7. Should an unknown query parameter give 400 or be ignored?
 8. Are password change, account deletion and logout from all devices needed?
 9. Are there other product rules that are not listed here?
